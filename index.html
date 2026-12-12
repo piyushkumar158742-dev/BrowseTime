@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browse Time – see any website from any year</title>
+<meta name="description" content="Paste a link, pick a year, and see what the website looked like then. Powered by the Internet Archive.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f262e;
+    --panel: #173540;
+    --line: #2a5260;
+    --text: #e8f0ec;
+    --muted: #9db8b8;
+    --brass: #dba54a;
+    --needle: #ee5a36;
+    --frame: #f4f4f1;
+    --font: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    padding: 20px clamp(16px, 4vw, 40px) 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    align-items: center;
+  }
+  h1 { font-size: 1.25rem; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+  h1 span { color: var(--brass); }
+  .search {
+    flex: 1 1 420px;
+    display: flex;
+    gap: 8px;
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+    padding: 12px 14px;
+    border-radius: 8px;
+  }
+  .search input::placeholder { color: var(--muted); }
+  button {
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 8px;
+    border: 0;
+    padding: 12px 20px;
+    background: var(--brass);
+    color: #1b1608;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .55; cursor: wait; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  .dial {
+    padding: 18px clamp(16px, 4vw, 40px) 8px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 28px;
+    align-items: center;
+  }
+  .year {
+    font-size: clamp(3.5rem, 11vw, 7rem);
+    font-weight: 800;
+    line-height: .9;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--brass);
+    grid-row: span 2;
+    min-width: 4.2ch;
+  }
+  .rail { position: relative; padding-top: 6px; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 36px; background: transparent; margin: 0; cursor: grab;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 10px; border-radius: 5px; background: var(--line);
+  }
+  input[type=range]::-moz-range-track {
+    height: 10px; border-radius: 5px; background: var(--line);
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 8px; height: 34px; border-radius: 3px;
+    background: var(--needle); margin-top: -12px; border: 0;
+    box-shadow: 0 0 0 3px rgba(238,90,54,.25);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 8px; height: 34px; border-radius: 3px; background: var(--needle); border: 0;
+  }
+  .ticks {
+    display: flex; justify-content: space-between;
+    color: var(--muted); font-size: .8rem; margin-top: 2px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px clamp(16px, 4vw, 40px) 0; min-height: 34px; }
+  .chip {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px;
+    font-weight: 400; font-size: .85rem;
+  }
+  .chip[aria-pressed=true] { background: var(--brass); color: #1b1608; border-color: var(--brass); font-weight: 600; }
+
+  .status {
+    padding: 10px clamp(16px, 4vw, 40px);
+    color: var(--muted);
+    font-size: .95rem;
+    display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center;
+    min-height: 44px;
+  }
+  .status strong { color: var(--text); font-weight: 600; }
+  .status a { color: var(--brass); }
+  .status.error { color: #ffb4a2; }
+
+  main { flex: 1; padding: 0 clamp(16px, 4vw, 40px) 24px; display: flex; min-height: 60vh; }
+  .browser {
+    flex: 1; display: flex; flex-direction: column;
+    background: var(--frame); border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .bar {
+    background: var(--panel); padding: 8px 12px; display: flex; gap: 10px; align-items: center;
+    color: var(--muted); font-size: .85rem; border-bottom: 1px solid var(--line);
+  }
+  .bar .dots { display: flex; gap: 6px; }
+  .bar .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+  .bar .addr { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  iframe { flex: 1; border: 0; width: 100%; background: #fff; min-height: 55vh; }
+  .empty {
+    flex: 1; display: grid; place-items: center; text-align: center;
+    color: #3b4f55; padding: 32px; background: var(--frame);
+  }
+  .empty p { max-width: 38ch; margin: 0; font-size: 1.05rem; }
+  .loading iframe { opacity: .4; }
+  footer { padding: 0 clamp(16px, 4vw, 40px) 20px; color: var(--muted); font-size: .8rem; }
+  footer a { color: var(--muted); }
+  @media (max-width: 560px) {
+    .dial { grid-template-columns: 1fr; }
+    .year { grid-row: auto; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .year { transition: color .2s; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Browse <span>Time</span></h1>
+  <form class="search" id="form">
+    <input id="url" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+           placeholder="Paste a link, e.g. apple.com" aria-label="Website link" required>
+    <button id="go" type="submit">Travel</button>
+  </form>
+</header>
+
+<section class="dial" aria-label="Year selector">
+  <div class="year" id="yearOut" aria-live="polite">2010</div>
+  <div class="rail">
+    <input id="slider" type="range" aria-label="Year">
+    <div class="ticks"><span id="minY"></span><span id="midY"></span><span id="maxY"></span></div>
+  </div>
+</section>
+
+<div class="chips" id="chips" aria-label="Years with saved copies"></div>
+<div class="status" id="status" role="status">Paste a link, drag the dial to a year, and let go.</div>
+
+<main>
+  <div class="browser">
+    <div class="bar">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="addr" id="addr">No page loaded</div>
+    </div>
+    <div class="empty" id="empty"><p>Your page from the past will show up here.</p></div>
+    <iframe id="frame" title="Archived page" hidden
+      referrerpolicy="no-referrer"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+  </div>
+</main>
+
+<footer>
+  Copies come from the <a href="https://archive.org/web/" target="_blank" rel="noopener">Internet Archive Wayback Machine</a>.
+  Not every site or year was saved.
+</footer>
+
+<script>
+(function () {
+  const START = 1996;
+  const NOW = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const slider = $('slider'), yearOut = $('yearOut'), urlIn = $('url'),
+        statusEl = $('status'), frame = $('frame'), empty = $('empty'),
+        addr = $('addr'), chips = $('chips'), go = $('go');
+
+  slider.min = START; slider.max = NOW; slider.value = 2010;
+  $('minY').textContent = START;
+  $('midY').textContent = Math.round((START + NOW) / 2);
+  $('maxY').textContent = NOW;
+  yearOut.textContent = slider.value;
+
+  let currentSite = '';
+  let availableYears = new Set();
+
+  function normalize(input) {
+    let v = input.trim();
+    if (!v) return '';
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try { return new URL(v).href; } catch (e) { return ''; }
+  }
+
+  function setStatus(html, isError) {
+    statusEl.className = 'status' + (isError ? ' error' : '');
+    statusEl.innerHTML = html;
+  }
+
+  function esc(s) {
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function fmtDate(ts) {
+    const y = ts.slice(0,4), m = ts.slice(4,6), d = ts.slice(6,8);
+    const dt = new Date(Date.UTC(+y, +m - 1, +d));
+    return dt.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  }
+
+  async function loadYears(site) {
+    chips.innerHTML = '';
+    availableYears = new Set();
+    try {
+      const api = 'https://web.archive.org/cdx/search/cdx?output=json&fl=timestamp&collapse=timestamp:4&url=' + encodeURIComponent(site);
+      const res = await fetch(api);
+      if (!res.ok) return;
+      const rows = await res.json();
+      rows.slice(1).forEach(r => availableYears.add(+String(r[0]).slice(0,4)));
+      renderChips();
+    } catch (e) { /* the slider still works without this */ }
+  }
+
+  function renderChips() {
+    chips.innerHTML = '';
+    [...availableYears].sort().forEach(y => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = y;
+      b.setAttribute('aria-pressed', String(y === +slider.value));
+      b.addEventListener('click', () => {
+        slider.value = y; yearOut.textContent = y; travel();
+      });
+      chips.appendChild(b);
+    });
+  }
+
+  async function travel() {
+    const site = normalize(urlIn.value);
+    if (!site) { setStatus('Enter a valid link, like apple.com or https://example.com.', true); return; }
+    const year = +slider.value;
+    go.disabled = true;
+    setStatus('Looking for a copy from ' + year + '…');
+
+    if (site !== currentSite) { currentSite = site; loadYears(site); }
+    else { renderChips(); }
+
+    try {
+      const api = 'https://archive.org/wayback/available?url=' + encodeURIComponent(site) +
+                  '&timestamp=' + year + '0701';
+      const res = await fetch(api);
+      if (!res.ok) throw new Error('The archive did not respond (' + res.status + ').');
+      const data = await res.json();
+      const snap = data.archived_snapshots && data.archived_snapshots.closest;
+      if (!snap || !snap.available) {
+        setStatus('No saved copy of <strong>' + esc(site) + '</strong> was found. Try another year or a different page on the same site.', true);
+        go.disabled = false;
+        return;
+      }
+      const snapYear = +snap.timestamp.slice(0,4);
+      const snapUrl = snap.url.replace(/^http:/, 'https:');
+      empty.hidden = true;
+      frame.hidden = false;
+      frame.src = snapUrl;
+      addr.textContent = site + '  —  ' + fmtDate(snap.timestamp);
+      let note = 'Showing the copy from <strong>' + fmtDate(snap.timestamp) + '</strong>.';
+      if (snapYear !== year) {
+        note += ' Nothing was saved in ' + year + ', so this is the closest one.';
+        slider.value = snapYear; yearOut.textContent = snapYear;
+        renderChips();
+      }
+      note += ' <a href="' + esc(snapUrl) + '" target="_blank" rel="noopener">Open in a new tab</a>';
+      setStatus(note);
+    } catch (err) {
+      setStatus('Could not reach the Internet Archive. Check your connection and try again. (' + esc(err.message) + ')', true);
+    }
+    go.disabled = false;
+  }
+
+  slider.addEventListener('input', () => { yearOut.textContent = slider.value; });
+  slider.addEventListener('change', () => { if (urlIn.value.trim()) travel(); });
+  $('form').addEventListener('submit', e => { e.preventDefault(); travel(); });
+
+  // Support links like ?url=apple.com&year=2005
+  const params = new URLSearchParams(location.search);
+  if (params.get('year')) {
+    const y = Math.min(NOW, Math.max(START, +params.get('year') || 2010));
+    slider.value = y; yearOut.textContent = y;
+  }
+  if (params.get('url')) { urlIn.value = params.get('url'); travel(); }
+})();
+</script>
+</body>
+</html>

@@ -8,11 +8,14 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://archive.org">
+<link rel="preconnect" href="https://web.archive.org">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0f262e;
     --panel: #173540;
+    --panel2: #1f4350;
     --line: #2a5260;
     --text: #e8f0ec;
     --muted: #9db8b8;
@@ -39,10 +42,7 @@
   /* ---------- header ---------- */
   header {
     padding: 14px clamp(12px, 3vw, 32px);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 24px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
   }
   .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
   .brand svg { width: 38px; height: 38px; flex: none; }
@@ -52,39 +52,34 @@
   .search { flex: 1 1 380px; display: flex; gap: 8px; }
   .search input {
     flex: 1; min-width: 0;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    color: var(--text);
-    font: inherit; font-size: 1rem;
-    padding: 11px 14px;
-    border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--line); color: var(--text);
+    font: inherit; font-size: 1rem; padding: 11px 14px; border-radius: 10px;
   }
   .search input::placeholder { color: var(--muted); }
   .go {
-    border: 0; border-radius: 10px; padding: 11px 24px;
+    border: 0; border-radius: 10px; padding: 11px 26px;
     background: var(--brass); color: #1b1608; font-weight: 700;
   }
   .go:hover:not(:disabled) { filter: brightness(1.08); }
-  .go:disabled { opacity: .55; }
+  .go:disabled { opacity: .6; }
 
   /* ---------- viewer card ---------- */
   main {
-    flex: 1;
-    display: flex;
+    flex: 1; display: flex;
     padding: 0 clamp(12px, 3vw, 32px) 12px;
-    min-height: 70vh;
+    min-height: 72vh;
   }
   .browser {
     flex: 1; display: flex; flex-direction: column; min-width: 0;
-    background: var(--frame); border-radius: 12px; overflow: hidden;
+    background: var(--frame); border-radius: 14px; overflow: hidden;
     border: 1px solid var(--line);
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
   }
   .browser.expanded { position: fixed; inset: 0; z-index: 100; border-radius: 0; border: 0; }
   .browser:fullscreen { border-radius: 0; border: 0; }
 
   .toolbar {
     background: var(--panel);
-    border-bottom: 1px solid var(--line);
     padding: 10px 12px;
     display: grid;
     grid-template-columns: auto 1fr auto;
@@ -95,40 +90,55 @@
   .nav { grid-area: nav; display: flex; align-items: center; gap: 12px; }
   .step {
     display: inline-flex; align-items: center; gap: 8px;
-    background: transparent; color: var(--text);
-    border: 1px solid var(--line); border-radius: 10px;
-    padding: 8px 14px; min-height: 48px;
-    text-align: left;
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 14px; min-height: 50px; text-align: left;
   }
   .step svg { width: 18px; height: 18px; flex: none; }
   .step .t { display: flex; flex-direction: column; line-height: 1.15; }
   .step .t b { font-weight: 600; font-size: .95rem; }
-  .step .t small { color: var(--muted); font-size: .8rem; min-height: 1em; }
+  .step .t small { color: var(--brass); font-size: .8rem; min-height: 1em; font-weight: 600; }
   #next .t { text-align: right; }
   .step:hover:not(:disabled) { background: var(--line); }
-  .step:disabled { opacity: .35; }
+  .step:disabled { opacity: .4; }
 
-  .yearbox { text-align: center; min-width: 6.2ch; }
+  .yearbox { text-align: center; min-width: 6.4ch; }
   .year {
-    font-size: 2.3rem; font-weight: 800; line-height: 1;
-    letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
-    color: var(--brass);
+    font-size: 2.6rem; font-weight: 800; line-height: 1;
+    letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--brass);
   }
+  .year.none { color: var(--line); }
   .date { font-size: .75rem; color: var(--muted); margin-top: 3px; white-space: nowrap; min-height: 1em; }
 
   .addr {
-    grid-area: addr; min-width: 0; color: var(--muted); font-size: .88rem;
+    grid-area: addr; min-width: 0; justify-self: stretch;
+    background: var(--bg); color: var(--muted); font-size: .88rem;
+    padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .enlarge {
-    grid-area: enl;
-    display: inline-flex; align-items: center; gap: 7px;
-    background: transparent; color: var(--text);
-    border: 1px solid var(--line); border-radius: 10px;
-    padding: 8px 14px; min-height: 40px; font-weight: 600; font-size: .9rem;
+    grid-area: enl; display: inline-flex; align-items: center; gap: 7px;
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 14px; min-height: 44px; font-weight: 600; font-size: .9rem;
   }
   .enlarge:hover { background: var(--line); }
   .enlarge svg { width: 15px; height: 15px; }
+
+  /* timeline of saved years */
+  .timeline { background: var(--panel); padding: 0 12px 8px; border-bottom: 1px solid var(--line); }
+  .ticks { display: flex; align-items: flex-end; height: 30px; gap: 2px; }
+  .tick {
+    flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .tick i { display: block; width: 100%; max-width: 10px; height: 5px; border-radius: 2px; background: var(--line); }
+  .tick.pending i { opacity: .45; }
+  .tick.has i { height: 16px; background: var(--brass); }
+  .tick.has:hover i { background: #f3c870; }
+  .tick.cur i { height: 28px; background: #fff; }
+  .tl-labels { display: flex; justify-content: space-between; gap: 10px; font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  .tl-labels .mid { color: var(--brass); }
 
   .note { padding: 8px 14px; font-size: .9rem; color: #24414a; background: #e5ecea; border-bottom: 1px solid #cdd9d6; }
   .note.error { background: #fde8e3; color: #7a2a18; border-color: #f3c8bd; }
@@ -143,13 +153,21 @@
   .examples { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .examples button {
     background: #fff; color: #24414a; border: 1px solid #c9d6d3;
-    border-radius: 999px; padding: 6px 14px; font-size: .9rem;
+    border-radius: 999px; padding: 7px 15px; font-size: .92rem;
   }
   .examples button:hover { background: #e5ecea; }
+  .finding { display: grid; justify-items: center; gap: 14px; }
   .overlay {
-    position: absolute; inset: 0; display: grid; place-items: center;
-    background: rgba(244,244,241,.85); color: #24414a; font-weight: 600; font-size: 1.05rem;
+    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px;
+    background: rgba(244,244,241,.88); color: #24414a; font-weight: 600; font-size: 1.05rem;
   }
+  .spin {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 3px solid #cfdad7; border-top-color: #24414a;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.5s; } }
 
   footer { padding: 0 clamp(12px, 3vw, 32px) 14px; color: var(--muted); font-size: .78rem; }
   footer a { color: var(--muted); }
@@ -164,10 +182,11 @@
       grid-template-areas: "nav nav" "addr enl";
     }
     .nav { justify-content: space-between; }
-    .step { padding: 8px 12px; flex: 0 1 auto; }
-    .year { font-size: 2rem; }
+    .step { padding: 8px 12px; }
+    .year { font-size: 2.2rem; }
     .enlarge .lbl { display: none; }
     .enlarge { padding: 8px 12px; }
+    .ticks { gap: 1px; }
   }
   @media (max-width: 380px) {
     .step .t small { display: none; }
@@ -180,7 +199,7 @@
   <a class="brand" href="./" aria-label="Browse Time home">
     <svg viewBox="0 0 32 32" aria-hidden="true">
       <rect width="32" height="32" rx="8" fill="#dba54a"/>
-      <path d="M9 6h14M9 26h14M10.5 6c0 6 5.500 7 5.500 10s-5.500 4-5.500 10M21.500 6c0 6-5.500 7-5.500 10s5.500 4 5.500 10"
+      <path d="M9 6h14M9 26h14M10.5 6c0 6 5.5 7 5.5 10s-5.5 4-5.5 10M21.5 6c0 6-5.5 7-5.5 10s5.5 4 5.5 10"
             fill="none" stroke="#1b1608" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M13 23c1-2 5-2 6 0v3h-6z" fill="#1b1608"/>
     </svg>
@@ -202,7 +221,7 @@
           <span class="t"><b>Back</b><small id="prevYear"></small></span>
         </button>
         <div class="yearbox">
-          <div class="year" id="yearOut" aria-live="polite">----</div>
+          <div class="year none" id="yearOut" aria-live="polite">----</div>
           <div class="date" id="dateOut"></div>
         </div>
         <button class="step" id="next" type="button" disabled aria-label="Go forward to the next saved year">
@@ -216,21 +235,37 @@
         <span class="lbl" id="enlargeLbl">Enlarge</span>
       </button>
     </div>
+
+    <div class="timeline" aria-label="Years with a saved copy">
+      <div class="ticks" id="ticks"></div>
+      <div class="tl-labels"><span id="tlStart"></span><span class="mid" id="scanMsg"></span><span id="tlEnd"></span></div>
+    </div>
+
     <div class="note" id="note" role="status" hidden></div>
+
     <div class="view">
       <iframe id="frame" title="Archived page" hidden
         referrerpolicy="no-referrer"
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
       <div class="empty" id="empty">
-        <p>Paste a link above, then use Back and Forward to travel through the years.</p>
-        <div class="examples" id="examples">
-          <button type="button" data-url="google.com">google.com</button>
-          <button type="button" data-url="apple.com">apple.com</button>
-          <button type="button" data-url="youtube.com">youtube.com</button>
-          <button type="button" data-url="nytimes.com">nytimes.com</button>
+        <div id="intro" style="display:grid;gap:18px;justify-items:center">
+          <p>Paste a link above, then use Back and Forward to travel through the years.</p>
+          <div class="examples" id="examples">
+            <button type="button" data-url="google.com">google.com</button>
+            <button type="button" data-url="apple.com">apple.com</button>
+            <button type="button" data-url="youtube.com">youtube.com</button>
+            <button type="button" data-url="nytimes.com">nytimes.com</button>
+          </div>
+        </div>
+        <div class="finding" id="finding" hidden>
+          <div class="spin" aria-hidden="true"></div>
+          <p>Finding the newest saved copy…</p>
         </div>
       </div>
-      <div class="overlay" id="overlay" hidden>Loading page…</div>
+      <div class="overlay" id="overlay" hidden>
+        <div class="spin" aria-hidden="true"></div>
+        <div>Loading page…</div>
+      </div>
     </div>
   </div>
 </main>
@@ -246,15 +281,22 @@
   const NOW = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const urlIn = $('url'), go = $('go'), frame = $('frame'), empty = $('empty'),
+        intro = $('intro'), finding = $('finding'),
         overlay = $('overlay'), note = $('note'), addr = $('addr'),
         yearOut = $('yearOut'), dateOut = $('dateOut'),
         prev = $('prev'), next = $('next'),
         prevYear = $('prevYear'), nextYear = $('nextYear'),
+        ticks = $('ticks'), scanMsg = $('scanMsg'),
         browser = $('browser'), enlarge = $('enlarge'), enlargeLbl = $('enlargeLbl');
 
+  $('tlStart').textContent = START;
+  $('tlEnd').textContent = NOW;
+
   let site = '';
-  let years = [];      // [{year, ts, orig}] oldest to newest; empty if the year list could not be loaded
-  let cur = null;      // {year, ts}
+  let found = new Map();   // year -> {year, ts, url}
+  let cur = null;          // {year, ts}
+  let frontier = 0;        // every year at or above this has been checked
+  let scanning = false;
   let run = 0;
 
   /* ---------- helpers ---------- */
@@ -274,141 +316,177 @@
     note.className = 'note' + (isError ? ' error' : '');
     note.hidden = false;
   }
-  function frameUrl(ts, orig) {
-    // "if_" loads the page without the Wayback toolbar on top
-    return 'https://web.archive.org/web/' + ts + 'if_/' + orig;
+  // "if_" loads the page without the Wayback toolbar on top
+  function toFrame(u) {
+    return u.replace(/^http:/, 'https:').replace(/\/web\/(\d+)\//, '/web/$1if_/');
   }
-  function busy(on) {
-    go.disabled = on;
-    if (on) { prev.disabled = true; next.disabled = true; }
+  function toEntry(snap) {
+    return { year: +snap.timestamp.slice(0,4), ts: snap.timestamp, url: toFrame(snap.url) };
   }
 
-  /* ---------- archive lookups ---------- */
-  async function fetchYears(u) {
-    const base = 'https://web.archive.org/cdx/search/cdx?output=json&fl=timestamp,original&collapse=timestamp:4&limit=200&url=' + encodeURIComponent(u);
-    for (const extra of ['&filter=statuscode:200', '']) {
-      try {
-        const res = await fetch(base + extra);
-        if (!res.ok) continue;
-        const rows = await res.json();
-        if (rows.length > 1) {
-          return rows.slice(1).map(r => ({ year: +r[0].slice(0,4), ts: r[0], orig: r[1] }));
-        }
-      } catch (e) { /* try the next option */ }
-    }
-    return [];
+  /* ---------- archive lookup (fast API) ---------- */
+  async function availability(u, ts, ms) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms || 10000);
+    try {
+      const res = await fetch('https://archive.org/wayback/available?url=' + encodeURIComponent(u) + '&timestamp=' + ts, { signal: ctl.signal });
+      if (!res.ok) throw new Error('The archive did not respond (' + res.status + ').');
+      const d = await res.json();
+      const s = d.archived_snapshots && d.archived_snapshots.closest;
+      return s && s.available ? s : null;
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error('The archive took too long to respond.');
+      throw e;
+    } finally { clearTimeout(timer); }
   }
-  async function availability(u, ts) {
-    const res = await fetch('https://archive.org/wayback/available?url=' + encodeURIComponent(u) + '&timestamp=' + ts);
-    if (!res.ok) throw new Error('The archive did not respond (' + res.status + ').');
-    const d = await res.json();
-    const s = d.archived_snapshots && d.archived_snapshots.closest;
-    return s && s.available ? s : null;
+  async function check(y) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const s = await availability(site, y + '0701', 9000);
+        if (s && +s.timestamp.slice(0,4) === y) return toEntry(s);
+        return null;
+      } catch (e) {
+        await new Promise(r => setTimeout(r, 500));
+      }
+    }
+    return null;
   }
 
   /* ---------- display ---------- */
-  function show(ts, url) {
-    cur = { year: +ts.slice(0,4), ts };
+  function setFinding(on) {
+    empty.hidden = false;
+    intro.hidden = on;
+    finding.hidden = !on;
+  }
+  function show(e) {
+    cur = { year: e.year, ts: e.ts };
     empty.hidden = true;
     frame.hidden = false;
     overlay.hidden = false;
-    frame.src = url;
-    yearOut.textContent = cur.year;
-    dateOut.textContent = fmtDate(ts);
+    frame.src = e.url;
+    yearOut.textContent = e.year;
+    yearOut.classList.remove('none');
+    dateOut.textContent = fmtDate(e.ts);
     addr.textContent = site;
     showNote('');
+    go.disabled = false;
     updateNav();
+    renderTimeline();
   }
   function neighbours() {
-    const older = [...years].reverse().find(e => e.year < cur.year);
-    const newer = years.find(e => e.year > cur.year);
+    let older = null, newer = null;
+    found.forEach(e => {
+      if (e.year < cur.year && (!older || e.year > older.year)) older = e;
+      if (e.year > cur.year && (!newer || e.year < newer.year)) newer = e;
+    });
     return { older, newer };
   }
   function updateNav() {
-    go.disabled = false;
-    if (!cur) { prev.disabled = true; next.disabled = true; return; }
-    if (years.length) {
-      const { older, newer } = neighbours();
-      prev.disabled = !older;
-      next.disabled = !newer;
-      prevYear.textContent = older ? older.year : '';
-      nextYear.textContent = newer ? newer.year : '';
-    } else {
-      prev.disabled = cur.year <= START;
-      next.disabled = cur.year >= NOW;
-      prevYear.textContent = '';
-      nextYear.textContent = '';
+    if (!cur) {
+      prev.disabled = next.disabled = true;
+      prevYear.textContent = nextYear.textContent = '';
+      scanMsg.textContent = '';
+      return;
     }
+    const { older, newer } = neighbours();
+    prev.disabled = !older;
+    next.disabled = !newer;
+    prevYear.textContent = older ? older.year : (scanning ? 'checking…' : '');
+    nextYear.textContent = newer ? newer.year : '';
+    scanMsg.textContent = scanning ? 'Checking older years…' : (found.size + ' saved ' + (found.size === 1 ? 'year' : 'years'));
   }
+  function renderTimeline() {
+    let html = '';
+    for (let y = START; y <= NOW; y++) {
+      const has = found.has(y);
+      const isCur = cur && cur.year === y;
+      const pending = !has && scanning && cur && y < frontier;
+      if (has) {
+        html += '<button type="button" class="tick has' + (isCur ? ' cur' : '') + '" data-y="' + y +
+                '" title="' + y + '" aria-label="Go to ' + y + '"><i></i></button>';
+      } else {
+        html += '<span class="tick' + (pending ? ' pending' : '') + '" aria-hidden="true"><i></i></span>';
+      }
+    }
+    ticks.innerHTML = html;
+  }
+  renderTimeline();
 
   /* ---------- actions ---------- */
   async function start(raw) {
     const s = normalize(raw);
     if (!s) { showNote('Enter a valid link, like apple.com or https://example.com.', true); return; }
     const my = ++run;
-    site = s; years = []; cur = null;
-    busy(true);
-    showNote('Looking for saved copies…');
+    site = s; found = new Map(); cur = null; frontier = 0; scanning = false;
+    go.disabled = true;
+    showNote('');
+    setFinding(true);
+    updateNav(); renderTimeline();
     try {
-      years = await fetchYears(s);
+      // One quick request for the newest copy, so something appears right away
+      const snap = await availability(s, NOW + '1231', 15000);
       if (my !== run) return;
-      if (years.length) {
-        const latest = years[years.length - 1];
-        show(latest.ts, frameUrl(latest.ts, latest.orig));
-      } else {
-        const snap = await availability(s, NOW + '1231');
-        if (my !== run) return;
-        if (!snap) {
-          showNote('No saved copy of ' + s + ' was found. Try a different link or a page on the same site.', true);
-          updateNav();
-          return;
-        }
-        show(snap.timestamp, snap.url.replace(/^http:/, 'https:').replace(/\/web\/(\d+)\//, '/web/$1if_/'));
+      if (!snap) {
+        setFinding(false);
+        go.disabled = false;
+        showNote('No saved copy of ' + s + ' was found. Try a different link or a page on the same site.', true);
+        return;
       }
+      const e = toEntry(snap);
+      found.set(e.year, e);
+      frontier = e.year;
+      show(e);
+      scan(my);
     } catch (err) {
-      showNote('Could not reach the Internet Archive. Check your connection and try again. (' + err.message + ')', true);
-      updateNav();
+      if (my !== run) return;
+      setFinding(false);
+      go.disabled = false;
+      showNote('Could not reach the Internet Archive: ' + err.message + ' Please try again.', true);
     }
   }
 
-  async function step(dir) {
-    if (!cur) return;
-    const my = ++run;
-    busy(true);
-    try {
-      if (years.length) {
-        const { older, newer } = neighbours();
-        const t = dir < 0 ? older : newer;
-        if (t) show(t.ts, frameUrl(t.ts, t.orig)); else updateNav();
-        return;
-      }
-      // Fallback when the year list could not be loaded: check year by year and skip empty ones
-      let y = cur.year + dir;
-      while (y >= START && y <= NOW) {
-        showNote('Checking ' + y + '…');
-        const s = await availability(site, y + '0701');
-        if (my !== run) return;
-        if (s && +s.timestamp.slice(0,4) === y) {
-          show(s.timestamp, s.url.replace(/^http:/, 'https:').replace(/\/web\/(\d+)\//, '/web/$1if_/'));
-          return;
-        }
-        y += dir;
-      }
-      showNote('There are no more saved copies in that direction.', true);
-      updateNav();
-    } catch (err) {
-      showNote('Could not reach the Internet Archive. Try again in a moment. (' + err.message + ')', true);
-      updateNav();
+  // Works through the older years in the background, a few at a time
+  async function scan(my) {
+    scanning = true;
+    updateNav(); renderTimeline();
+    let y = frontier - 1;
+    while (y >= START) {
+      const ys = [];
+      for (let i = 0; i < 6 && y - i >= START; i++) ys.push(y - i);
+      const results = await Promise.all(ys.map(check));
+      if (my !== run) return;
+      results.forEach(r => { if (r && !found.has(r.year)) found.set(r.year, r); });
+      frontier = ys[ys.length - 1];
+      y = frontier - 1;
+      updateNav(); renderTimeline();
     }
+    scanning = false;
+    updateNav(); renderTimeline();
+  }
+
+  function step(dir) {
+    if (!cur) return;
+    const { older, newer } = neighbours();
+    const t = dir < 0 ? older : newer;
+    if (t) show(t);
   }
 
   frame.addEventListener('load', () => { overlay.hidden = true; });
   prev.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
+  ticks.addEventListener('click', e => {
+    const b = e.target.closest('button[data-y]');
+    if (b && found.has(+b.dataset.y)) show(found.get(+b.dataset.y));
+  });
   $('form').addEventListener('submit', e => { e.preventDefault(); start(urlIn.value); });
   $('examples').addEventListener('click', e => {
     const b = e.target.closest('button[data-url]');
     if (b) { urlIn.value = b.dataset.url; start(b.dataset.url); }
+  });
+  document.addEventListener('keydown', e => {
+    if (!cur || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
   });
 
   /* ---------- enlarge ---------- */

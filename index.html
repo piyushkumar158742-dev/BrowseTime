@@ -176,6 +176,10 @@
   .enlarge:hover { background: var(--ctl-hover); transform: translate(-1px,-1px); }
   .enlarge:active { transform: translate(2px,2px); box-shadow: none; }
   .enlarge svg { width: 16px; height: 16px; }
+  .fast[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--ink); }
+  .fast[aria-pressed="true"]:hover { background: var(--accent); filter: brightness(1.1); }
+  body[data-era="w95"] .fast[aria-pressed="true"] { background: #c0c0c0; color: #000; border-color: #404040 #fff #fff #404040; }
+  body[data-era="w95"] .fast[aria-pressed="true"] .lbl { text-decoration: underline; }
 
   /* Windows 95 bevels */
   body[data-era="w95"] .go, body[data-era="w95"] .step, body[data-era="w95"] .enlarge {
@@ -304,7 +308,7 @@
     .step { min-height: 62px; padding: 8px 12px; }
     .step .t b { font-size: 1.4rem; }
     .flaps { --h: clamp(56px, 11vh, 80px); gap: 5px; }
-    .enlarge .lbl { display: none; }
+    .enlarge .lbl, .fast .lbl { display: none; }
     .enlarge { padding: 9px 13px; }
     .ticks { gap: 1px; }
     .win { min-height: 56vh; }
@@ -364,6 +368,10 @@
           <div class="ticks" id="ticks"></div>
           <div class="tl-labels"><span id="tlStart"></span><span class="mid" id="scanMsg"></span><span id="tlEnd"></span></div>
         </div>
+        <button class="enlarge fast" id="fast" type="button" aria-pressed="true"
+                title="Fast mode skips page scripts on sites from 2013 and earlier, so they load much faster">
+          <span aria-hidden="true">⚡</span><span class="lbl">Fast mode</span>
+        </button>
         <button class="enlarge" id="enlarge" type="button" title="Enlarge">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg>
           <span class="lbl" id="enlargeLbl">Enlarge</span>
@@ -405,6 +413,9 @@
 
 <script>
 (function () {
+  // Optional: paste your Cloudflare Worker address here (see worker.js) to cache pages closer to you.
+  const PROXY = '';
+
   const START = 1996;
   const NOW = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -418,6 +429,14 @@
         prev = $('prev'), next = $('next'), prevYear = $('prevYear'), nextYear = $('nextYear'),
         ticks = $('ticks'), scanMsg = $('scanMsg'),
         stage = $('stage'), enlarge = $('enlarge'), enlargeLbl = $('enlargeLbl');
+
+  // Fast mode: pages from 2013 and earlier load without their scripts (far fewer requests)
+  let fastMode = true;
+  try { const v = localStorage.getItem('bt-fast'); if (v !== null) fastMode = v === '1'; } catch (e) { /* ignore */ }
+  const fastBtn = $('fast');
+  fastBtn.setAttribute('aria-pressed', String(fastMode));
+  function scriptsFor(year) { return !(fastMode && year && year <= 2013); }
+  function viaProxy(u) { return PROXY ? u.replace('https://web.archive.org', PROXY.replace(/\/$/, '')) : u; }
 
   $('tlStart').textContent = START;
   $('tlEnd').textContent = NOW;
@@ -608,42 +627,54 @@
     const f = document.createElement('iframe');
     f.className = 'pg';
     f.title = 'Archived page';
-    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+    f.setAttribute('sandbox', 'allow-same-origin allow-forms allow-popups' + (scriptsFor(entry.year) ? ' allow-scripts' : ''));
     f.referrerPolicy = 'no-referrer';
-    f.src = entry.url;
+    f.src = viaProxy(entry.url);
     const rec = { el: f, loaded: false, entry };
     f.addEventListener('load', () => {
       let blank = false;
       try { blank = f.contentWindow.location.href === 'about:blank'; } catch (e) { /* cross-origin: real page */ }
       if (blank) return;
       rec.loaded = true;
-      if (pendingRec === rec) swap(rec);
+      if (pendingRec === rec) { reveal(rec); finish(rec); }
     });
     view.appendChild(f);
     pool.set(key === undefined ? entry.year : key, rec);
     return rec;
   }
-  function present(rec, msg) {
-    pendingRec = rec;
-    overlayMsg.textContent = msg || 'Loading…';
-    clearTimeout(pendingTimer);
-    if (rec.loaded) { swap(rec); pulse(); return; }
-    overlay.hidden = false;
-    view.classList.add('warping');
-    setHold(true);
-    pendingTimer = setTimeout(() => { if (pendingRec === rec) swap(rec); }, 12000);
+  let earlyTimer = 0, afterLoad = [];
+  function runAfterLoad(fn, maxMs) {
+    let done = false;
+    const f = () => { if (!done) { done = true; fn(); } };
+    afterLoad.push(f);
+    setTimeout(f, maxMs);
   }
-  function swap(rec) {
-    if (pendingRec !== rec) return;
-    pendingRec = null;
-    clearTimeout(pendingTimer);
+  function reveal(rec) {
     pool.forEach(r => r.el.classList.remove('on'));
     rec.el.classList.add('on');
     activeRec = rec;
-    overlay.hidden = true;
     view.classList.remove('warping');
     setHold(false);
+  }
+  function finish(rec) {
+    if (pendingRec === rec) pendingRec = null;
+    clearTimeout(pendingTimer); clearTimeout(earlyTimer);
+    overlay.hidden = true;
+    const hooks = afterLoad; afterLoad = [];
+    hooks.forEach(h => h());
     schedulePreload();
+  }
+  function present(rec, msg) {
+    pendingRec = rec;
+    overlayMsg.textContent = msg || 'Loading…';
+    clearTimeout(pendingTimer); clearTimeout(earlyTimer);
+    if (rec.loaded) { reveal(rec); finish(rec); pulse(); return; }
+    overlay.hidden = false;
+    view.classList.add('warping');
+    setHold(true);
+    // Show the page as soon as it starts painting instead of waiting for every image
+    earlyTimer = setTimeout(() => { if (pendingRec === rec) reveal(rec); }, activeRec ? 3000 : 1400);
+    pendingTimer = setTimeout(() => { if (pendingRec === rec) { reveal(rec); finish(rec); } }, 20000);
   }
   function schedulePreload() {
     clearTimeout(preTimer);
@@ -663,7 +694,8 @@
     pool.forEach(r => r.el.remove());
     pool.clear();
     activeRec = pendingRec = null;
-    clearTimeout(pendingTimer); clearTimeout(preTimer);
+    clearTimeout(pendingTimer); clearTimeout(preTimer); clearTimeout(earlyTimer);
+    afterLoad = [];
     overlay.hidden = true;
     view.classList.remove('warping');
     setHold(false);
@@ -785,7 +817,8 @@
       top = e.year;
       solid = cdxDone ? START : e.year;
       show(found.get(e.year));
-      scan(my);
+      // keep the connection free for the page itself; check older years once it has loaded
+      runAfterLoad(() => { if (my === run) scan(my); }, 3000);
     } catch (err) {
       if (my !== run) return;
       go.disabled = false;
@@ -811,7 +844,7 @@
         updateNav(); renderTimeline();
       }
     };
-    await Promise.all(Array.from({ length: 8 }, worker));
+    await Promise.all(Array.from({ length: 5 }, worker));
     if (my !== run) return;
     scanning = false; solid = START;
     updateNav(); renderTimeline(); saveCache();
@@ -824,6 +857,12 @@
     if (t) show(t);
   }
 
+  fastBtn.addEventListener('click', () => {
+    fastMode = !fastMode;
+    fastBtn.setAttribute('aria-pressed', String(fastMode));
+    try { localStorage.setItem('bt-fast', fastMode ? '1' : '0'); } catch (e) { /* ignore */ }
+    if (cur && found.has(cur.year)) { const e = found.get(cur.year); clearFrames(); show(e); }
+  });
   prev.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
   ticks.addEventListener('click', e => {

@@ -6,204 +6,332 @@
 <title>Browse Time – see any website from any year</title>
 <meta name="description" content="Paste a link and step back and forward through the years to see how a website used to look. Powered by the Internet Archive.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://archive.org">
 <link rel="preconnect" href="https://web.archive.org">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0f262e;
-    --panel: #173540;
-    --panel2: #1f4350;
-    --line: #2a5260;
-    --text: #e8f0ec;
-    --muted: #9db8b8;
-    --brass: #dba54a;
-    --frame: #f4f4f1;
-    --font: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   }
+  /* ---- the whole page changes with the era; "flat" is today ---- */
+  body {
+    --ink:#12141c; --muted:#4f566b; --card:#fff; --line:#c6cbdb; --accent:#1d3ae0; --visited:#6a2fb0;
+    --head:#12141c; --brand:#1d3ae0; --tick-off:#cfd4e2;
+    --ctl-bg:#fff; --ctl-bd:2px solid #12141c; --ctl-hover:#eef1ff; --ctl-r:10px; --ctl-sh:3px 3px 0 #12141c;
+    --go-bg:#1d3ae0; --go-fg:#fff;
+    --card-r:16px; --card-bd:1px solid #c6cbdb; --card-sh:0 10px 28px rgba(18,20,28,.10);
+    --flap-bg:#15171d; --flap-fg:#fff; --flap-line:#000;
+    --warp:29,58,224; --rays:29,58,224; --fs-bg:#e9ebf1;
+  }
+  body[data-era="w95"] {
+    --ink:#000; --muted:#202020; --card:#c0c0c0; --line:#808080; --accent:#000080; --visited:#800080;
+    --head:#fff; --brand:#fff; --tick-off:#808080;
+    --ctl-bg:#c0c0c0; --ctl-bd:2px solid #000; --ctl-hover:#d4d0c8; --ctl-r:0; --ctl-sh:none;
+    --go-bg:#c0c0c0; --go-fg:#000;
+    --card-r:0; --card-bd:2px solid #c0c0c0; --card-sh:4px 4px 0 rgba(0,0,0,.35);
+    --flap-bg:#000; --flap-fg:#5dff5d; --flap-line:#0b2a0b;
+    --warp:255,255,255; --rays:0,0,128; --fs-bg:#008080;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  body[data-era="xp"] {
+    --ink:#0b1f4d; --muted:#2b3f6f; --card:#ece9d8; --line:#aca899; --accent:#0a4bd6; --visited:#6b2fa0;
+    --head:#fff; --brand:#fff; --tick-off:#c5c1ae;
+    --ctl-bg:linear-gradient(#fff,#ece9d8); --ctl-bd:1px solid #003c74; --ctl-hover:#fff6d6; --ctl-r:4px; --ctl-sh:none;
+    --go-bg:linear-gradient(#6cc45a,#2f8a2c); --go-fg:#fff;
+    --card-r:8px; --card-bd:3px solid #0a4bd6; --card-sh:0 8px 22px rgba(0,30,100,.4);
+    --flap-bg:#0e1a3a; --flap-fg:#fff; --flap-line:#000;
+    --warp:255,255,255; --rays:10,75,214; --fs-bg:#3a7bd5;
+    font-family: Tahoma, Verdana, sans-serif;
+  }
+  body[data-era="aero"] {
+    --ink:#06223d; --muted:#234b6b; --card:rgba(255,255,255,.55); --line:rgba(255,255,255,.7); --accent:#0b5fb0; --visited:#5a2a9a;
+    --head:#fff; --brand:#fff; --tick-off:rgba(255,255,255,.55);
+    --ctl-bg:linear-gradient(rgba(255,255,255,.9),rgba(205,225,245,.8)); --ctl-bd:1px solid rgba(20,60,100,.75); --ctl-hover:#fff; --ctl-r:6px; --ctl-sh:none;
+    --go-bg:linear-gradient(#6cc8f4,#1b7fc4 55%,#1670b3); --go-fg:#fff;
+    --card-r:12px; --card-bd:1px solid rgba(255,255,255,.85); --card-sh:0 12px 34px rgba(0,30,60,.45);
+    --flap-bg:#0a2e4d; --flap-fg:#fff; --flap-line:#04182a;
+    --warp:255,255,255; --rays:11,95,176; --fs-bg:#14608f;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  html { background: #e9ebf1; }
   html, body { margin: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font);
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-  }
-  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  body { font-family: var(--sans); color: var(--ink); }
+  :focus-visible { outline: 3px solid #ff9f1a; outline-offset: 2px; }
   button { font: inherit; cursor: pointer; }
   button:disabled { cursor: not-allowed; }
+  .sr { position: absolute; left: -9999px; }
+
+  /* era backgrounds, cross-faded */
+  .bgs { position: fixed; inset: 0; z-index: 0; }
+  .bgl { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; }
+  .bgl.on { opacity: 1; }
+  .bgl[data-e="flat"] { background: radial-gradient(60% 50% at 85% 0%, #dfe4ff 0%, transparent 70%), #e9ebf1; }
+  .bgl[data-e="w95"]  { background: #008080; }
+  .bgl[data-e="xp"]   { background: radial-gradient(130% 50% at 25% 118%, #56ad2e 0 58%, transparent 59%), linear-gradient(#1f63d6, #6db3f2 62%, #cfe8fb); }
+  .bgl[data-e="aero"] { background: radial-gradient(55% 55% at 18% 8%, #86dcf7 0%, transparent 62%), radial-gradient(50% 60% at 88% 18%, #3b84dd 0%, transparent 62%), linear-gradient(160deg, #0a3558, #1c78ab 60%, #5fc0d8); }
+  #warp { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+
+  .page { position: relative; z-index: 2; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 
   /* ---------- header ---------- */
-  header {
-    padding: 14px clamp(12px, 3vw, 32px);
-    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+  header { padding: 16px clamp(12px, 3vw, 32px) 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .brand svg { width: 42px; height: 42px; flex: none; }
+  .brand .word {
+    font-family: var(--serif); font-weight: 700; font-size: 1.7rem; color: var(--brand);
+    text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; white-space: nowrap;
   }
-  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
-  .brand svg { width: 38px; height: 38px; flex: none; }
-  .brand h1 { font-size: 1.4rem; font-weight: 800; margin: 0; letter-spacing: -0.02em; white-space: nowrap; }
-  .brand h1 span { color: var(--brass); }
-
-  .search { flex: 1 1 380px; display: flex; gap: 8px; }
+  .search { flex: 1 1 380px; display: flex; gap: 10px; }
   .search input {
-    flex: 1; min-width: 0;
-    background: var(--panel); border: 1px solid var(--line); color: var(--text);
-    font: inherit; font-size: 1rem; padding: 11px 14px; border-radius: 10px;
+    flex: 1; min-width: 0; background: #fff; color: #12141c;
+    border: var(--ctl-bd); border-radius: var(--ctl-r);
+    font: inherit; font-size: 1rem; padding: 11px 14px;
   }
-  .search input::placeholder { color: var(--muted); }
+  .search input::placeholder { color: #707790; }
   .go {
-    border: 0; border-radius: 10px; padding: 11px 26px;
-    background: var(--brass); color: #1b1608; font-weight: 700;
+    border: var(--ctl-bd); border-radius: var(--ctl-r); padding: 11px 28px;
+    background: var(--go-bg); color: var(--go-fg); font-weight: 700; box-shadow: var(--ctl-sh);
+    transition: transform .08s, box-shadow .08s;
   }
-  .go:hover:not(:disabled) { filter: brightness(1.08); }
+  .go:hover:not(:disabled) { transform: translate(-1px,-1px); }
+  .go:active:not(:disabled) { transform: translate(2px,2px); box-shadow: none; }
   .go:disabled { opacity: .6; }
 
-  /* ---------- viewer card ---------- */
-  main {
-    flex: 1; display: flex;
-    padding: 0 clamp(12px, 3vw, 32px) 12px;
-    min-height: 72vh;
-  }
-  .browser {
-    flex: 1; display: flex; flex-direction: column; min-width: 0;
-    background: var(--frame); border-radius: 14px; overflow: hidden;
-    border: 1px solid var(--line);
-    box-shadow: 0 10px 30px rgba(0,0,0,.25);
-  }
-  .browser.expanded { position: fixed; inset: 0; z-index: 100; border-radius: 0; border: 0; }
-  .browser:fullscreen { border-radius: 0; border: 0; }
+  /* ---------- stage ---------- */
+  main { flex: 1; display: flex; padding: 0 clamp(12px, 3vw, 32px) 12px; }
+  .stage { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  .stage.expanded { position: fixed; inset: 0; z-index: 100; background: var(--fs-bg); padding: 10px; }
+  .stage:fullscreen { background: var(--fs-bg); padding: 10px; }
 
-  .toolbar {
-    background: var(--panel);
-    padding: 10px 12px;
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas: "nav addr enl";
-    align-items: center;
-    gap: 10px 16px;
+  /* ---------- time controls ---------- */
+  .controls {
+    background: var(--card); border: var(--card-bd); border-radius: var(--card-r); box-shadow: var(--card-sh);
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 12px;
   }
-  .nav { grid-area: nav; display: flex; align-items: center; gap: 12px; }
+  body[data-era="aero"] .controls { -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+  .row1 { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; }
+  .row2 { display: flex; align-items: center; gap: 16px; }
+
   .step {
-    display: inline-flex; align-items: center; gap: 8px;
-    background: var(--panel2); color: var(--text);
-    border: 1px solid var(--line); border-radius: 12px;
-    padding: 8px 14px; min-height: 50px; text-align: left;
+    display: flex; align-items: center; gap: 12px; width: 100%; max-width: 250px; min-height: 74px;
+    background: var(--ctl-bg); color: var(--ink); border: var(--ctl-bd); border-radius: var(--ctl-r);
+    padding: 8px 16px; text-align: left; box-shadow: var(--ctl-sh);
+    transition: transform .08s, box-shadow .08s, background .15s;
   }
-  .step svg { width: 18px; height: 18px; flex: none; }
-  .step .t { display: flex; flex-direction: column; line-height: 1.15; }
-  .step .t b { font-weight: 600; font-size: .95rem; }
-  .step .t small { color: var(--brass); font-size: .8rem; min-height: 1em; font-weight: 600; }
-  #next .t { text-align: right; }
-  .step:hover:not(:disabled) { background: var(--line); }
-  .step:disabled { opacity: .4; }
+  #prev { justify-self: start; }
+  #next { justify-self: end; justify-content: flex-end; text-align: right; }
+  .step svg { width: 26px; height: 26px; flex: none; }
+  .step .t { display: flex; flex-direction: column; line-height: 1.05; }
+  .step .t small { font-size: .7rem; letter-spacing: .12em; font-weight: 700; color: var(--muted); }
+  .step .t b { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .step:hover:not(:disabled) { background: var(--ctl-hover); transform: translate(-1px,-1px); }
+  .step:active:not(:disabled) { transform: translate(2px,2px); box-shadow: none; }
+  .step:disabled { opacity: .4; box-shadow: none; }
 
-  .yearbox { text-align: center; min-width: 6.4ch; }
-  .year {
-    font-size: 2.6rem; font-weight: 800; line-height: 1;
-    letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--brass);
+  .board { display: grid; justify-items: center; gap: 8px; }
+  .flaps { display: flex; gap: 6px; perspective: 700px; --fm: 120ms; --h: clamp(54px, 10vh, 90px); --w: calc(var(--h) * .74); }
+  .flap {
+    position: relative; width: var(--w); height: var(--h);
+    font-family: "Arial Narrow", "Helvetica Neue", Arial, sans-serif; font-weight: 800;
+    font-size: calc(var(--h) * .84); color: var(--flap-fg);
+    filter: drop-shadow(0 3px 0 rgba(0,0,0,.35));
   }
-  .year.none { color: var(--line); }
-  .date { font-size: .75rem; color: var(--muted); margin-top: 3px; white-space: nowrap; min-height: 1em; }
+  .flap .h { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: var(--flap-bg); backface-visibility: hidden; }
+  .flap .top, .flap .ftop { top: 0; border-radius: 8px 8px 0 0; transform-origin: 50% 100%; }
+  .flap .bot, .flap .fbot { bottom: 0; border-radius: 0 0 8px 8px; transform-origin: 50% 0; }
+  body[data-era="w95"] .flap .h { border-radius: 0 !important; }
+  .flap .h span { position: absolute; left: 0; right: 0; height: 200%; display: grid; place-items: center; line-height: 1; }
+  .flap .top span, .flap .ftop span { top: 0; }
+  .flap .bot span, .flap .fbot span { bottom: 0; }
+  .flap .ftop, .flap .fbot { display: none; }
+  .flap.flip .ftop, .flap.flip .fbot { display: block; }
+  .flap.flip .ftop { animation: fTop calc(var(--fm) / 2) ease-in forwards; }
+  .flap.flip .fbot { transform: rotateX(90deg); animation: fBot calc(var(--fm) / 2) calc(var(--fm) / 2) ease-out forwards; }
+  @keyframes fTop { to { transform: rotateX(-90deg); } }
+  @keyframes fBot { to { transform: rotateX(0); } }
+  .flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: var(--flap-line); z-index: 5; }
+  .date { font-size: .82rem; color: var(--muted); min-height: 1.2em; text-align: center; font-weight: 600; }
 
-  .addr {
-    grid-area: addr; min-width: 0; justify-self: stretch;
-    background: var(--bg); color: var(--muted); font-size: .88rem;
-    padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
+  .tl { flex: 1; min-width: 0; }
+  .ticks { display: flex; align-items: flex-end; height: 36px; gap: 2px; }
+  .tick { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; display: flex; align-items: flex-end; justify-content: center; }
+  .tick i { display: block; width: 100%; max-width: 9px; height: 5px; border-radius: 2px; background: var(--tick-off); transition: height .15s; }
+  .tick.pending i { opacity: .5; }
+  .tick.has i { height: 20px; background: var(--accent); }
+  .tick.seen i { background: var(--visited); }
+  .tick.has:hover i { height: 27px; }
+  .tick.cur i { height: 34px; background: var(--ink); }
+  .tl-labels { display: flex; justify-content: space-between; gap: 10px; font-size: .72rem; color: var(--muted); margin-top: 4px; font-weight: 600; }
+  .tl-labels .mid { color: var(--accent); }
+
   .enlarge {
-    grid-area: enl; display: inline-flex; align-items: center; gap: 7px;
-    background: var(--panel2); color: var(--text);
-    border: 1px solid var(--line); border-radius: 12px;
-    padding: 8px 14px; min-height: 44px; font-weight: 600; font-size: .9rem;
+    display: inline-flex; align-items: center; gap: 8px; flex: none;
+    background: var(--ctl-bg); color: var(--ink); border: var(--ctl-bd); border-radius: var(--ctl-r);
+    padding: 9px 16px; min-height: 46px; font-weight: 700; font-size: .92rem; box-shadow: var(--ctl-sh);
+    transition: transform .08s, box-shadow .08s;
   }
-  .enlarge:hover { background: var(--line); }
-  .enlarge svg { width: 15px; height: 15px; }
+  .enlarge:hover { background: var(--ctl-hover); transform: translate(-1px,-1px); }
+  .enlarge:active { transform: translate(2px,2px); box-shadow: none; }
+  .enlarge svg { width: 16px; height: 16px; }
 
-  /* timeline of saved years */
-  .timeline { background: var(--panel); padding: 0 12px 8px; border-bottom: 1px solid var(--line); }
-  .ticks { display: flex; align-items: flex-end; height: 30px; gap: 2px; }
-  .tick {
-    flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent;
-    display: flex; align-items: flex-end; justify-content: center;
+  /* Windows 95 bevels */
+  body[data-era="w95"] .go, body[data-era="w95"] .step, body[data-era="w95"] .enlarge {
+    border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: none; background: #c0c0c0; color: #000;
   }
-  .tick i { display: block; width: 100%; max-width: 10px; height: 5px; border-radius: 2px; background: var(--line); }
-  .tick.pending i { opacity: .45; }
-  .tick.has i { height: 16px; background: var(--brass); }
-  .tick.has:hover i { background: #f3c870; }
-  .tick.cur i { height: 28px; background: #fff; }
-  .tl-labels { display: flex; justify-content: space-between; gap: 10px; font-size: .72rem; color: var(--muted); margin-top: 4px; }
-  .tl-labels .mid { color: var(--brass); }
+  body[data-era="w95"] .go:active:not(:disabled), body[data-era="w95"] .step:active:not(:disabled), body[data-era="w95"] .enlarge:active {
+    border-color: #404040 #fff #fff #404040;
+  }
+  body[data-era="w95"] .controls { border: 2px solid; border-color: #fff #404040 #404040 #fff; }
+  body[data-era="w95"] .search input { border: 2px solid; border-color: #808080 #fff #fff #808080; }
+  body[data-era="w95"] .step .t b { font-family: Arial, sans-serif; }
 
-  .note { padding: 8px 14px; font-size: .9rem; color: #24414a; background: #e5ecea; border-bottom: 1px solid #cdd9d6; }
+  /* ---------- the browser window (changes with the era) ---------- */
+  .win {
+    --w-bg:#fff; --w-border:1px solid #b9bfd0; --w-radius:12px; --w-shadow:0 12px 30px rgba(18,20,28,.2);
+    --t-bg:#dfe3ec; --t-fg:#2b3042; --t-font:var(--sans); --t-size:.82rem; --t-weight:600; --t-pad:7px 10px;
+    --a-bg:#f1f3f8; --a-pad:6px 10px;
+    --f-bg:#fff; --f-border:1px solid #c3c9da; --f-radius:999px; --f-pad:6px 14px; --f-font:var(--sans);
+    flex: 1; min-height: 340px; display: flex; flex-direction: column;
+    background: var(--w-bg); border: var(--w-border); border-radius: var(--w-radius);
+    box-shadow: var(--w-shadow); overflow: hidden;
+  }
+  .titlebar {
+    background: var(--t-bg); color: var(--t-fg); font: var(--t-weight) var(--t-size) var(--t-font);
+    padding: var(--t-pad); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .wtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wbtns { display: flex; gap: 3px; flex: none; }
+  .wbtn { width: 24px; height: 20px; display: grid; place-items: center; font: 700 12px/1 var(--sans); color: inherit; background: transparent; border: 0; padding: 0; cursor: default; }
+  .wbtn.max { cursor: pointer; }
+  .addrbar { background: var(--a-bg); padding: var(--a-pad); border-bottom: 1px solid rgba(0,0,0,.18); }
+  .field {
+    background: var(--f-bg); border: var(--f-border); border-radius: var(--f-radius);
+    padding: var(--f-pad); font: .85rem var(--f-font); color: #1c2030;
+    display: flex; justify-content: space-between; gap: 12px; overflow: hidden; white-space: nowrap;
+  }
+  .field span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .field span:last-child { color: #666d80; flex: none; }
+
+  .win[data-era="w95"] {
+    --w-bg:#c0c0c0; --w-border:2px solid; --w-radius:0; --w-shadow:4px 4px 0 rgba(0,0,0,.35);
+    --t-bg:linear-gradient(90deg,#000080,#1084d0); --t-fg:#fff; --t-font:Arial,Helvetica,sans-serif; --t-size:12px; --t-weight:700; --t-pad:3px 4px;
+    --a-bg:#c0c0c0; --a-pad:4px;
+    --f-bg:#fff; --f-border:2px solid; --f-radius:0; --f-pad:3px 6px; --f-font:"Courier New",monospace;
+    border-color: #fff #404040 #404040 #fff;
+  }
+  .win[data-era="w95"] .field { border-color: #808080 #fff #fff #808080; }
+  .win[data-era="w95"] .wbtn { background:#c0c0c0; color:#000; width:18px; height:16px; font-size:11px; border:2px solid; border-color:#fff #404040 #404040 #fff; }
+  .win[data-era="w95"] .addrbar { border-bottom-color: #808080; }
+
+  .win[data-era="xp"] {
+    --w-bg:#ece9d8; --w-border:3px solid #0a4bd6; --w-radius:9px 9px 0 0; --w-shadow:0 8px 22px rgba(0,30,100,.4);
+    --t-bg:linear-gradient(#3b8cff 0%,#0a5be0 12%,#0050d5 50%,#0a5be0 88%,#0043b8 100%); --t-fg:#fff;
+    --t-font:Tahoma,Verdana,sans-serif; --t-size:13px; --t-weight:700; --t-pad:5px 5px 5px 10px;
+    --a-bg:#ece9d8; --a-pad:5px 6px;
+    --f-bg:#fff; --f-border:1px solid #7f9db9; --f-radius:2px; --f-pad:3px 6px; --f-font:Tahoma,Verdana,sans-serif;
+  }
+  .win[data-era="xp"] .titlebar { text-shadow: 1px 1px 0 #0a2a80; }
+  .win[data-era="xp"] .wbtn { width:22px; height:22px; color:#fff; border:1px solid #fff; border-radius:4px; background:linear-gradient(#5b9bff,#2a6ee8); }
+  .win[data-era="xp"] .wbtn.close { background: linear-gradient(#f2977a,#c8381a); }
+
+  .win[data-era="aero"] {
+    --w-bg:#e4ecf7; --w-border:1px solid #3f5f8f; --w-radius:9px 9px 3px 3px; --w-shadow:0 10px 26px rgba(10,30,70,.4);
+    --t-bg:linear-gradient(#d4e4f8 0%,#b0cdee 45%,#94b8e3 50%,#bcd4f0 100%); --t-fg:#0a1b33;
+    --t-font:"Segoe UI",system-ui,sans-serif; --t-size:12.5px; --t-weight:400; --t-pad:6px 6px 6px 12px;
+    --a-bg:linear-gradient(#f6f9fd,#d9e5f4); --a-pad:6px 8px;
+    --f-bg:#fff; --f-border:1px solid #6f88ad; --f-radius:3px; --f-pad:4px 8px;
+  }
+  .win[data-era="aero"] .titlebar { text-shadow: 0 0 8px #fff, 0 0 3px #fff; }
+  .win[data-era="aero"] .wbtn { width:26px; height:18px; color:#12233f; border:1px solid rgba(40,70,110,.7); border-radius:3px; background:linear-gradient(rgba(255,255,255,.75),rgba(190,210,235,.55)); }
+  .win[data-era="aero"] .wbtn.close { width:40px; color:#fff; background:linear-gradient(#ee8d82,#c1352b 50%,#a8261d); border-color:#6b1812; }
+
+  .note { padding: 8px 14px; font-size: .9rem; color: #1b2a33; background: #e8eef0; border-bottom: 1px solid #cdd9d6; }
   .note.error { background: #fde8e3; color: #7a2a18; border-color: #f3c8bd; }
 
-  .view { flex: 1; position: relative; display: flex; min-height: 0; }
-  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
-  .empty {
-    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center;
-    gap: 18px; text-align: center; color: #3b4f55; padding: 24px; background: var(--frame);
+  .view { flex: 1; position: relative; display: flex; min-height: 0; background: #fff; overflow: hidden; }
+  .pg { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; visibility: hidden; transition: filter .2s, transform .2s; }
+  .pg.on { visibility: visible; z-index: 1; }
+  .view.warping .pg.on { filter: blur(3px) saturate(.9); transform: scale(.985); }
+  .zoom {
+    position: absolute; inset: -30%; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s; will-change: transform;
+    background: repeating-conic-gradient(from 0deg, transparent 0 5deg, rgba(var(--rays), .22) 5deg 6.5deg);
+    -webkit-mask-image: radial-gradient(circle, transparent 18%, #000 75%);
+    mask-image: radial-gradient(circle, transparent 18%, #000 75%);
   }
-  .empty p { margin: 0; font-size: 1.1rem; max-width: 34ch; }
-  .examples { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .examples button {
-    background: #fff; color: #24414a; border: 1px solid #c9d6d3;
-    border-radius: 999px; padding: 7px 15px; font-size: .92rem;
-  }
-  .examples button:hover { background: #e5ecea; }
-  .finding { display: grid; justify-items: center; gap: 14px; }
-  .overlay {
-    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px;
-    background: rgba(244,244,241,.88); color: #24414a; font-weight: 600; font-size: 1.05rem;
-  }
-  .spin {
-    width: 30px; height: 30px; border-radius: 50%;
-    border: 3px solid #cfdad7; border-top-color: #24414a;
-    animation: spin .8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.5s; } }
+  .view.warping .zoom { opacity: 1; animation: vortex 1.4s linear infinite; }
+  @keyframes vortex { to { transform: rotate(1turn); } }
 
-  footer { padding: 0 clamp(12px, 3vw, 32px) 14px; color: var(--muted); font-size: .78rem; }
-  footer a { color: var(--muted); }
+  .empty {
+    position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center;
+    gap: 16px; text-align: center; padding: 24px; background: #fff; color: #12141c;
+  }
+  .empty h2 { margin: 0; font-family: var(--serif); font-size: clamp(1.6rem, 4.5vw, 2.5rem); line-height: 1.1; max-width: 16ch; }
+  .empty p { margin: 0; color: #4f566b; max-width: 40ch; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .examples button { background: none; border: 0; padding: 4px 6px; font-size: 1.02rem; color: #1d3ae0; text-decoration: underline; text-underline-offset: 3px; }
+  .examples button:hover { color: #6a2fb0; }
+  .overlay {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4;
+    display: flex; align-items: center; gap: 10px; pointer-events: none;
+    background: #fff; color: #12141c; border: 2px solid #12141c; border-radius: 999px;
+    padding: 7px 16px; font-weight: 700; font-size: .9rem; box-shadow: 3px 3px 0 #12141c;
+  }
+  .spin { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #d3d7e3; border-top-color: #1d3ae0; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  footer { padding: 0 clamp(12px, 3vw, 32px) 14px; color: var(--head); font-size: .78rem; opacity: .85; }
+  footer a { color: var(--head); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spin { animation-duration: 2.5s; }
+    .view.warping .zoom { animation: none; }
+    .go, .step, .enlarge { transition: none; }
+  }
 
   /* ---------- phones ---------- */
   @media (max-width: 700px) {
-    .brand h1 { font-size: 1.2rem; }
-    .brand svg { width: 32px; height: 32px; }
+    .brand svg { width: 36px; height: 36px; }
+    .brand .word { font-size: 1.45rem; }
     .search { flex-basis: 100%; }
-    .toolbar {
-      grid-template-columns: 1fr auto;
-      grid-template-areas: "nav nav" "addr enl";
-    }
-    .nav { justify-content: space-between; }
-    .step { padding: 8px 12px; }
-    .year { font-size: 2.2rem; }
+    .controls { padding: 12px; }
+    .row1 { grid-template-columns: 1fr 1fr; grid-template-areas: "board board" "prev next"; }
+    .board { grid-area: board; }
+    #prev { grid-area: prev; justify-self: stretch; max-width: none; }
+    #next { grid-area: next; justify-self: stretch; max-width: none; }
+    .step { min-height: 62px; padding: 8px 12px; }
+    .step .t b { font-size: 1.4rem; }
+    .flaps { --h: clamp(56px, 11vh, 80px); gap: 5px; }
     .enlarge .lbl { display: none; }
-    .enlarge { padding: 8px 12px; }
+    .enlarge { padding: 9px 13px; }
     .ticks { gap: 1px; }
-  }
-  @media (max-width: 380px) {
-    .step .t small { display: none; }
+    .win { min-height: 56vh; }
   }
 </style>
 </head>
-<body>
+<body data-era="flat">
 
+<div class="bgs" aria-hidden="true">
+  <div class="bgl on" data-e="flat"></div>
+  <div class="bgl" data-e="w95"></div>
+  <div class="bgl" data-e="xp"></div>
+  <div class="bgl" data-e="aero"></div>
+</div>
+<canvas id="warp" aria-hidden="true"></canvas>
+
+<div class="page">
 <header>
   <a class="brand" href="./" aria-label="Browse Time home">
     <svg viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#dba54a"/>
-      <path d="M9 6h14M9 26h14M10.5 6c0 6 5.5 7 5.5 10s-5.5 4-5.5 10M21.5 6c0 6-5.5 7-5.5 10s5.5 4 5.5 10"
-            fill="none" stroke="#1b1608" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M13 23c1-2 5-2 6 0v3h-6z" fill="#1b1608"/>
+      <rect x="2" y="5" width="28" height="22" rx="3" fill="#fff" stroke="#12141c" stroke-width="2"/>
+      <path d="M2 11h28" stroke="#12141c" stroke-width="2"/>
+      <circle cx="6" cy="8" r="1" fill="#12141c"/><circle cx="9.5" cy="8" r="1" fill="#12141c"/>
+      <circle cx="16" cy="19" r="5.2" fill="none" stroke="#1d3ae0" stroke-width="2"/>
+      <path d="M16 16v3.4l2.3 1.4" fill="none" stroke="#1d3ae0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    <h1>Browse <span>Time</span></h1>
+    <span class="word">Browse Time</span>
   </a>
   <form class="search" id="form">
     <input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
@@ -213,43 +341,52 @@
 </header>
 
 <main>
-  <div class="browser" id="browser">
-    <div class="toolbar">
-      <div class="nav">
+  <div class="stage" id="stage">
+
+    <section class="controls" aria-label="Time controls">
+      <div class="row1">
         <button class="step" id="prev" type="button" disabled aria-label="Go back to the previous saved year">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>
-          <span class="t"><b>Back</b><small id="prevYear"></small></span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>
+          <span class="t"><small>BACK</small><b id="prevYear">—</b></span>
         </button>
-        <div class="yearbox">
-          <div class="year none" id="yearOut" aria-live="polite">----</div>
+        <div class="board">
+          <div class="flaps" id="flaps" aria-hidden="true"></div>
           <div class="date" id="dateOut"></div>
+          <div class="sr" id="yearSr" aria-live="polite"></div>
         </div>
         <button class="step" id="next" type="button" disabled aria-label="Go forward to the next saved year">
-          <span class="t"><b>Forward</b><small id="nextYear"></small></span>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg>
+          <span class="t"><small>FORWARD</small><b id="nextYear">—</b></span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg>
         </button>
       </div>
-      <div class="addr" id="addr">No page loaded</div>
-      <button class="enlarge" id="enlarge" type="button" title="Enlarge">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg>
-        <span class="lbl" id="enlargeLbl">Enlarge</span>
-      </button>
-    </div>
+      <div class="row2">
+        <div class="tl" aria-label="Years with a saved copy">
+          <div class="ticks" id="ticks"></div>
+          <div class="tl-labels"><span id="tlStart"></span><span class="mid" id="scanMsg"></span><span id="tlEnd"></span></div>
+        </div>
+        <button class="enlarge" id="enlarge" type="button" title="Enlarge">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg>
+          <span class="lbl" id="enlargeLbl">Enlarge</span>
+        </button>
+      </div>
+    </section>
 
-    <div class="timeline" aria-label="Years with a saved copy">
-      <div class="ticks" id="ticks"></div>
-      <div class="tl-labels"><span id="tlStart"></span><span class="mid" id="scanMsg"></span><span id="tlEnd"></span></div>
-    </div>
-
-    <div class="note" id="note" role="status" hidden></div>
-
-    <div class="view">
-      <iframe id="frame" title="Archived page" hidden
-        referrerpolicy="no-referrer"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-      <div class="empty" id="empty">
-        <div id="intro" style="display:grid;gap:18px;justify-items:center">
-          <p>Paste a link above, then use Back and Forward to travel through the years.</p>
+    <div class="win" id="win" data-era="flat">
+      <div class="titlebar">
+        <span class="wtitle" id="wtitle">Browse Time</span>
+        <span class="wbtns">
+          <span class="wbtn" aria-hidden="true">–</span>
+          <button class="wbtn max" id="maxBtn" type="button" aria-label="Enlarge" title="Enlarge">□</button>
+          <span class="wbtn close" aria-hidden="true">×</span>
+        </span>
+      </div>
+      <div class="addrbar"><div class="field"><span id="addr">No page loaded</span><span id="addrDate"></span></div></div>
+      <div class="note" id="note" role="status" hidden></div>
+      <div class="view" id="view">
+        <div class="zoom" aria-hidden="true"></div>
+        <div class="empty" id="empty">
+          <h2>Paste a link. Turn back the years.</h2>
+          <p>See how any website looked in the past. Try one of these:</p>
           <div class="examples" id="examples">
             <button type="button" data-url="google.com">google.com</button>
             <button type="button" data-url="apple.com">apple.com</button>
@@ -257,46 +394,41 @@
             <button type="button" data-url="nytimes.com">nytimes.com</button>
           </div>
         </div>
-        <div class="finding" id="finding" hidden>
-          <div class="spin" aria-hidden="true"></div>
-          <p>Finding the newest saved copy…</p>
-        </div>
-      </div>
-      <div class="overlay" id="overlay" hidden>
-        <div class="spin" aria-hidden="true"></div>
-        <div>Loading page…</div>
+        <div class="overlay" id="overlay" hidden><div class="spin" aria-hidden="true"></div><span id="overlayMsg">Loading page…</span></div>
       </div>
     </div>
+
   </div>
 </main>
 
-<footer>
-  Copies come from the <a href="https://archive.org/web/" target="_blank" rel="noopener">Internet Archive Wayback Machine</a>.
-  Years with no saved copy are skipped.
-</footer>
+</div>
 
 <script>
 (function () {
   const START = 1996;
   const NOW = new Date().getFullYear();
   const $ = id => document.getElementById(id);
-  const urlIn = $('url'), go = $('go'), frame = $('frame'), empty = $('empty'),
-        intro = $('intro'), finding = $('finding'),
-        overlay = $('overlay'), note = $('note'), addr = $('addr'),
-        yearOut = $('yearOut'), dateOut = $('dateOut'),
-        prev = $('prev'), next = $('next'),
-        prevYear = $('prevYear'), nextYear = $('nextYear'),
+  const body = document.body;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const urlIn = $('url'), go = $('go'), empty = $('empty'), view = $('view'),
+        overlay = $('overlay'), overlayMsg = $('overlayMsg'), note = $('note'),
+        addr = $('addr'), addrDate = $('addrDate'), wtitle = $('wtitle'), win = $('win'),
+        dateOut = $('dateOut'), yearSr = $('yearSr'),
+        prev = $('prev'), next = $('next'), prevYear = $('prevYear'), nextYear = $('nextYear'),
         ticks = $('ticks'), scanMsg = $('scanMsg'),
-        browser = $('browser'), enlarge = $('enlarge'), enlargeLbl = $('enlargeLbl');
+        stage = $('stage'), enlarge = $('enlarge'), enlargeLbl = $('enlargeLbl');
 
   $('tlStart').textContent = START;
   $('tlEnd').textContent = NOW;
 
   let site = '';
-  let found = new Map();   // year -> {year, ts, url}
-  let cur = null;          // {year, ts}
-  let frontier = 0;        // every year at or above this has been checked
-  let scanning = false;
+  let found = new Map();    // year -> {year, ts, url}
+  let seen = new Set();     // years already looked at
+  let checked = new Set();  // years already looked up
+  let cur = null;           // {year, ts}
+  let top = 0, solid = 0;   // newest year found / every year from `solid` up to `top` has been checked
+  let scanning = false, cdxDone = false;
   let run = 0;
 
   /* ---------- helpers ---------- */
@@ -317,14 +449,30 @@
     note.hidden = false;
   }
   // "if_" loads the page without the Wayback toolbar on top
-  function toFrame(u) {
-    return u.replace(/^http:/, 'https:').replace(/\/web\/(\d+)\//, '/web/$1if_/');
+  function frameUrl(ts, orig) { return 'https://web.archive.org/web/' + ts + 'if_/' + orig; }
+  function toFrame(u) { return u.replace(/^http:/, 'https:').replace(/\/web\/(\d+)\//, '/web/$1if_/'); }
+  function toEntry(snap) { return { year: +snap.timestamp.slice(0,4), ts: snap.timestamp, url: toFrame(snap.url) }; }
+  function eraFor(y) { return y <= 2000 ? 'w95' : y <= 2007 ? 'xp' : y <= 2013 ? 'aero' : 'flat'; }
+
+  /* ---------- remembered results (makes repeat visits instant) ---------- */
+  const CACHE_MS = 3 * 24 * 3600 * 1000;
+  function loadCache(s) {
+    try {
+      const raw = localStorage.getItem('bt1:' + s);
+      if (!raw) return null;
+      const o = JSON.parse(raw);
+      if (!o || Date.now() - o.t > CACHE_MS || !o.e || !o.e.length) return null;
+      return o.e.map(a => ({ year: a[0], ts: a[1], url: a[2] }));
+    } catch (e) { return null; }
   }
-  function toEntry(snap) {
-    return { year: +snap.timestamp.slice(0,4), ts: snap.timestamp, url: toFrame(snap.url) };
+  function saveCache() {
+    try {
+      if (!site || !found.size) return;
+      localStorage.setItem('bt1:' + site, JSON.stringify({ t: Date.now(), e: [...found.values()].map(e => [e.year, e.ts, e.url]) }));
+    } catch (e) { /* storage may be unavailable */ }
   }
 
-  /* ---------- archive lookup (fast API) ---------- */
+  /* ---------- archive lookups ---------- */
   async function availability(u, ts, ms) {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), ms || 10000);
@@ -343,40 +491,218 @@
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const s = await availability(site, y + '0701', 9000);
-        if (s && +s.timestamp.slice(0,4) === y) return toEntry(s);
-        return null;
-      } catch (e) {
-        await new Promise(r => setTimeout(r, 500));
-      }
+        return s && +s.timestamp.slice(0,4) === y ? toEntry(s) : null;
+      } catch (e) { await new Promise(r => setTimeout(r, 400)); }
     }
     return null;
   }
+  // Races the year-by-year check: if the archive's index answers quickly it fills in every year at once
+  async function fetchCdx(my, s) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const res = await fetch('https://web.archive.org/cdx/search/cdx?output=json&fl=timestamp,original&collapse=timestamp:4&filter=statuscode:200&limit=60&url=' + encodeURIComponent(s), { signal: ctl.signal });
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (my !== run || !Array.isArray(rows) || rows.length < 2) return;
+      rows.slice(1).forEach(r => {
+        const y = +String(r[0]).slice(0,4);
+        if (!found.has(y)) found.set(y, { year: y, ts: r[0], url: frameUrl(r[0], r[1]) });
+      });
+      cdxDone = true;
+      for (let y = START; y <= NOW; y++) checked.add(y);
+      solid = START; scanning = false;
+      updateNav(); renderTimeline(); saveCache();
+    } catch (e) { /* the year-by-year check keeps going */ }
+    finally { clearTimeout(timer); }
+  }
 
-  /* ---------- display ---------- */
-  function setFinding(on) {
-    empty.hidden = false;
-    intro.hidden = on;
-    finding.hidden = !on;
+  /* ---------- split-flap year board ---------- */
+  const FLIP_MS = 120;
+  const flapsEl = $('flaps');
+  const cells = [];
+  for (let i = 0; i < 4; i++) {
+    const el = document.createElement('div');
+    el.className = 'flap';
+    el.innerHTML = '<div class="h top"><span></span></div><div class="h bot"><span></span></div>' +
+                   '<div class="h ftop"><span></span></div><div class="h fbot"><span></span></div>';
+    flapsEl.appendChild(el);
+    const c = { el, top: el.querySelector('.top span'), bot: el.querySelector('.bot span'),
+                ftop: el.querySelector('.ftop span'), fbot: el.querySelector('.fbot span'), cur: '', tok: 0 };
+    cells.push(c);
+    paint(c, '–');
+  }
+  function paint(c, d) { c.top.textContent = c.bot.textContent = d; c.cur = d; }
+  function flip(c, d) {
+    return new Promise(res => {
+      if (c.cur === d) { res(); return; }
+      const old = c.cur;
+      c.top.textContent = d; c.bot.textContent = old;
+      c.ftop.textContent = old; c.fbot.textContent = d;
+      c.el.classList.remove('flip'); void c.el.offsetWidth; c.el.classList.add('flip');
+      c.cur = d;
+      setTimeout(() => { c.bot.textContent = d; c.el.classList.remove('flip'); res(); }, FLIP_MS);
+    });
+  }
+  function setYear(y, big) {
+    const s = String(y);
+    cells.forEach((c, i) => {
+      const tok = ++c.tok;
+      if (reduceMotion) { paint(c, s[i]); return; }
+      if (c.cur === s[i]) return;
+      const steps = [];
+      if (big && i > 0) for (let k = 0; k < 2; k++) steps.push(String(Math.floor(Math.random() * 10)));
+      steps.push(s[i]);
+      (async () => { for (const d of steps) { if (c.tok !== tok) return; await flip(c, d); } })();
+    });
+    yearSr.textContent = s;
+  }
+
+  /* ---------- warp starfield ---------- */
+  const cv = $('warp'), ctx = cv.getContext('2d');
+  let W = 0, H = 0, warpRGB = '29,58,224', warpSpeed = 0, holding = false, pulseUntil = 0, raf = 0;
+  const stars = Array.from({ length: 150 }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() }));
+  function sizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sizeCanvas();
+  window.addEventListener('resize', sizeCanvas);
+  function drawWarp() {
+    ctx.clearRect(0, 0, W, H);
+    const sp = 0.004 + warpSpeed * 0.05, k = Math.max(W, H) * 0.35, cx = W / 2, cy = H / 2;
+    ctx.lineCap = 'round';
+    for (const s of stars) {
+      const pz = s.z;
+      s.z -= sp;
+      if (s.z <= 0.03) { s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1; s.z = 1; continue; }
+      const a = Math.min(1, 1 - s.z) * warpSpeed * 0.9;
+      if (a < 0.02) continue;
+      ctx.strokeStyle = 'rgba(' + warpRGB + ',' + a.toFixed(3) + ')';
+      ctx.lineWidth = 1 + (1 - s.z) * 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx + s.x / pz * k, cy + s.y / pz * k);
+      ctx.lineTo(cx + s.x / s.z * k, cy + s.y / s.z * k);
+      ctx.stroke();
+    }
+  }
+  function warpLoop(t) {
+    const target = (holding || t < pulseUntil) ? 1 : 0;
+    warpSpeed += (target - warpSpeed) * 0.09;
+    drawWarp();
+    if (warpSpeed > 0.01 || target) raf = requestAnimationFrame(warpLoop);
+    else { raf = 0; ctx.clearRect(0, 0, W, H); }
+  }
+  function kick() { if (!reduceMotion && !raf && !document.hidden) raf = requestAnimationFrame(warpLoop); }
+  function setHold(b) { holding = b; if (b) kick(); }
+  function pulse(ms) { pulseUntil = performance.now() + (ms || 380); kick(); }
+
+  /* ---------- page frames: current page plus preloaded neighbours ---------- */
+  const pool = new Map();   // year (or 'first') -> {el, loaded, entry}
+  let activeRec = null, pendingRec = null, pendingTimer = 0, preTimer = 0;
+
+  function makeFrame(entry, key) {
+    const f = document.createElement('iframe');
+    f.className = 'pg';
+    f.title = 'Archived page';
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+    f.referrerPolicy = 'no-referrer';
+    f.src = entry.url;
+    const rec = { el: f, loaded: false, entry };
+    f.addEventListener('load', () => {
+      let blank = false;
+      try { blank = f.contentWindow.location.href === 'about:blank'; } catch (e) { /* cross-origin: real page */ }
+      if (blank) return;
+      rec.loaded = true;
+      if (pendingRec === rec) swap(rec);
+    });
+    view.appendChild(f);
+    pool.set(key === undefined ? entry.year : key, rec);
+    return rec;
+  }
+  function present(rec, msg) {
+    pendingRec = rec;
+    overlayMsg.textContent = msg || 'Loading…';
+    clearTimeout(pendingTimer);
+    if (rec.loaded) { swap(rec); pulse(); return; }
+    overlay.hidden = false;
+    view.classList.add('warping');
+    setHold(true);
+    pendingTimer = setTimeout(() => { if (pendingRec === rec) swap(rec); }, 12000);
+  }
+  function swap(rec) {
+    if (pendingRec !== rec) return;
+    pendingRec = null;
+    clearTimeout(pendingTimer);
+    pool.forEach(r => r.el.classList.remove('on'));
+    rec.el.classList.add('on');
+    activeRec = rec;
+    overlay.hidden = true;
+    view.classList.remove('warping');
+    setHold(false);
+    schedulePreload();
+  }
+  function schedulePreload() {
+    clearTimeout(preTimer);
+    preTimer = setTimeout(() => {
+      if (!cur || !activeRec || !activeRec.loaded) return;
+      const { older, newer } = neighbours();
+      [older, newer].forEach(e => { if (e && !pool.has(e.year)) makeFrame(e); });
+      const keep = new Set([cur.year]);
+      if (older) keep.add(older.year);
+      if (newer) keep.add(newer.year);
+      pool.forEach((rec, key) => {
+        if (!keep.has(key) && rec !== activeRec && rec !== pendingRec) { rec.el.remove(); pool.delete(key); }
+      });
+    }, 350);
+  }
+  function clearFrames() {
+    pool.forEach(r => r.el.remove());
+    pool.clear();
+    activeRec = pendingRec = null;
+    clearTimeout(pendingTimer); clearTimeout(preTimer);
+    overlay.hidden = true;
+    view.classList.remove('warping');
+    setHold(false);
+  }
+
+  /* ---------- era / display ---------- */
+  function setEra(year) {
+    const era = eraFor(year);
+    if (body.dataset.era === era) return;
+    body.dataset.era = era;
+    win.dataset.era = era;
+    document.querySelectorAll('.bgl').forEach(l => l.classList.toggle('on', l.dataset.e === era));
+    warpRGB = getComputedStyle(body).getPropertyValue('--warp').trim() || '29,58,224';
+    if (!reduceMotion) {
+      win.animate([{ filter: 'brightness(1.5) saturate(.5)' }, { filter: 'none' }], { duration: 300 });
+      pulse(600);
+    }
   }
   function show(e) {
+    const big = !cur || Math.abs(e.year - cur.year) > 1;
     cur = { year: e.year, ts: e.ts };
+    seen.add(e.year);
     empty.hidden = true;
-    frame.hidden = false;
-    overlay.hidden = false;
-    frame.src = e.url;
-    yearOut.textContent = e.year;
-    yearOut.classList.remove('none');
+    setYear(e.year, big);
     dateOut.textContent = fmtDate(e.ts);
-    addr.textContent = site;
+    addrDate.textContent = fmtDate(e.ts);
+    setEra(e.year);
     showNote('');
     go.disabled = false;
+    let rec = pool.get(e.year);
+    if (!rec) rec = makeFrame(e);
+    present(rec, 'Loading ' + e.year + '…');
     updateNav();
     renderTimeline();
   }
   function neighbours() {
     let older = null, newer = null;
     found.forEach(e => {
-      if (e.year < cur.year && (!older || e.year > older.year)) older = e;
+      if (e.year < cur.year && e.year >= solid && (!older || e.year > older.year)) older = e;
       if (e.year > cur.year && (!newer || e.year < newer.year)) newer = e;
     });
     return { older, newer };
@@ -384,27 +710,26 @@
   function updateNav() {
     if (!cur) {
       prev.disabled = next.disabled = true;
-      prevYear.textContent = nextYear.textContent = '';
+      prevYear.textContent = nextYear.textContent = '—';
       scanMsg.textContent = '';
       return;
     }
     const { older, newer } = neighbours();
     prev.disabled = !older;
     next.disabled = !newer;
-    prevYear.textContent = older ? older.year : (scanning ? 'checking…' : '');
-    nextYear.textContent = newer ? newer.year : '';
+    prevYear.textContent = older ? older.year : (scanning ? '…' : '—');
+    nextYear.textContent = newer ? newer.year : '—';
     scanMsg.textContent = scanning ? 'Checking older years…' : (found.size + ' saved ' + (found.size === 1 ? 'year' : 'years'));
+    schedulePreload();
   }
   function renderTimeline() {
     let html = '';
     for (let y = START; y <= NOW; y++) {
-      const has = found.has(y);
-      const isCur = cur && cur.year === y;
-      const pending = !has && scanning && cur && y < frontier;
-      if (has) {
-        html += '<button type="button" class="tick has' + (isCur ? ' cur' : '') + '" data-y="' + y +
-                '" title="' + y + '" aria-label="Go to ' + y + '"><i></i></button>';
+      if (found.has(y)) {
+        const cls = 'tick has' + (seen.has(y) ? ' seen' : '') + (cur && cur.year === y ? ' cur' : '');
+        html += '<button type="button" tabindex="-1" class="' + cls + '" data-y="' + y + '" title="' + y + '" aria-label="Go to ' + y + '"><i></i></button>';
       } else {
+        const pending = scanning && y < top && !checked.has(y);
         html += '<span class="tick' + (pending ? ' pending' : '') + '" aria-hidden="true"><i></i></span>';
       }
     }
@@ -417,51 +742,79 @@
     const s = normalize(raw);
     if (!s) { showNote('Enter a valid link, like apple.com or https://example.com.', true); return; }
     const my = ++run;
-    site = s; found = new Map(); cur = null; frontier = 0; scanning = false;
+    clearFrames();
+    site = s; found = new Map(); seen = new Set(); checked = new Set();
+    cur = null; top = 0; solid = 0; scanning = false; cdxDone = false;
     go.disabled = true;
     showNote('');
-    setFinding(true);
+    wtitle.textContent = new URL(s).hostname;
+    addr.textContent = s;
+    addrDate.textContent = ''; dateOut.textContent = '';
     updateNav(); renderTimeline();
+
+    // Repeat visit: we already know every year, so open straight away
+    const cached = loadCache(s);
+    if (cached) {
+      cached.forEach(e => found.set(e.year, e));
+      for (let y = START; y <= NOW; y++) checked.add(y);
+      top = Math.max(...found.keys()); solid = START; cdxDone = true;
+      show(found.get(top));
+      return;
+    }
+
+    // New link: start loading the newest copy right now (the archive redirects to it)
+    // while we look up which year that is, and race the full year list alongside.
+    empty.hidden = true;
+    const first = makeFrame({ year: 0, ts: '', url: 'https://web.archive.org/web/' + NOW + '1231if_/' + s }, 'first');
+    present(first, 'Loading newest copy…');
+    fetchCdx(my, s);
+
     try {
-      // One quick request for the newest copy, so something appears right away
       const snap = await availability(s, NOW + '1231', 15000);
       if (my !== run) return;
       if (!snap) {
-        setFinding(false);
+        clearFrames();
+        empty.hidden = false;
         go.disabled = false;
         showNote('No saved copy of ' + s + ' was found. Try a different link or a page on the same site.', true);
         return;
       }
       const e = toEntry(snap);
-      found.set(e.year, e);
-      frontier = e.year;
-      show(e);
+      if (!found.has(e.year)) found.set(e.year, e);
+      if (pool.get('first') === first) { pool.delete('first'); first.entry = e; pool.set(e.year, first); }
+      top = e.year;
+      solid = cdxDone ? START : e.year;
+      show(found.get(e.year));
       scan(my);
     } catch (err) {
       if (my !== run) return;
-      setFinding(false);
       go.disabled = false;
-      showNote('Could not reach the Internet Archive: ' + err.message + ' Please try again.', true);
+      showNote('Could not check the saved years: ' + err.message + ' Press Go to try again.', true);
     }
   }
 
-  // Works through the older years in the background, a few at a time
+  // Checks the older years in the background, eight at a time
   async function scan(my) {
+    if (cdxDone) { scanning = false; updateNav(); renderTimeline(); return; }
     scanning = true;
     updateNav(); renderTimeline();
-    let y = frontier - 1;
-    while (y >= START) {
-      const ys = [];
-      for (let i = 0; i < 6 && y - i >= START; i++) ys.push(y - i);
-      const results = await Promise.all(ys.map(check));
-      if (my !== run) return;
-      results.forEach(r => { if (r && !found.has(r.year)) found.set(r.year, r); });
-      frontier = ys[ys.length - 1];
-      y = frontier - 1;
-      updateNav(); renderTimeline();
-    }
-    scanning = false;
-    updateNav(); renderTimeline();
+    const queue = [];
+    for (let y = top - 1; y >= START; y--) queue.push(y);
+    const worker = async () => {
+      while (queue.length && !cdxDone) {
+        const y = queue.shift();
+        const r = await check(y);
+        if (my !== run) return;
+        checked.add(y);
+        if (r && !found.has(r.year)) found.set(r.year, r);
+        while (solid - 1 >= START && checked.has(solid - 1)) solid--;
+        updateNav(); renderTimeline();
+      }
+    };
+    await Promise.all(Array.from({ length: 8 }, worker));
+    if (my !== run) return;
+    scanning = false; solid = START;
+    updateNav(); renderTimeline(); saveCache();
   }
 
   function step(dir) {
@@ -471,7 +824,6 @@
     if (t) show(t);
   }
 
-  frame.addEventListener('load', () => { overlay.hidden = true; });
   prev.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
   ticks.addEventListener('click', e => {
@@ -488,27 +840,29 @@
     if (e.key === 'ArrowLeft') step(-1);
     if (e.key === 'ArrowRight') step(1);
   });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (holding || warpSpeed > 0.01)) kick(); });
 
   /* ---------- enlarge ---------- */
   function refreshEnlarge() {
-    const on = document.fullscreenElement === browser || browser.classList.contains('expanded');
+    const on = document.fullscreenElement === stage || stage.classList.contains('expanded');
     enlargeLbl.textContent = on ? 'Exit' : 'Enlarge';
     enlarge.title = on ? 'Exit full view' : 'Enlarge';
-    document.body.style.overflow = browser.classList.contains('expanded') ? 'hidden' : '';
+    document.body.style.overflow = stage.classList.contains('expanded') ? 'hidden' : '';
   }
   async function toggleEnlarge() {
-    if (document.fullscreenElement === browser) { await document.exitFullscreen(); return; }
-    if (browser.classList.contains('expanded')) { browser.classList.remove('expanded'); refreshEnlarge(); return; }
-    if (browser.requestFullscreen) {
-      try { await browser.requestFullscreen(); refreshEnlarge(); return; } catch (e) { /* use the fallback */ }
+    if (document.fullscreenElement === stage) { await document.exitFullscreen(); return; }
+    if (stage.classList.contains('expanded')) { stage.classList.remove('expanded'); refreshEnlarge(); return; }
+    if (stage.requestFullscreen) {
+      try { await stage.requestFullscreen(); refreshEnlarge(); return; } catch (e) { /* use the fallback */ }
     }
-    browser.classList.add('expanded');
+    stage.classList.add('expanded');
     refreshEnlarge();
   }
   enlarge.addEventListener('click', toggleEnlarge);
+  $('maxBtn').addEventListener('click', toggleEnlarge);
   document.addEventListener('fullscreenchange', refreshEnlarge);
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && browser.classList.contains('expanded')) toggleEnlarge();
+    if (e.key === 'Escape' && stage.classList.contains('expanded')) toggleEnlarge();
   });
 
   // Shareable links like ?url=apple.com
